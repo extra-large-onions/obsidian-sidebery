@@ -41,9 +41,27 @@ const context = await esbuild.context({
 	minify: prod,
 });
 
+// lib.cjs: the same core for Node scripts (the sorting agent and the tests).
+const libContext = await esbuild.context({
+	banner: {
+		js: banner,
+	},
+	entryPoints: ["src/lib.ts"],
+	bundle: true,
+	platform: "node",
+	external: [...builtinModules],
+	format: "cjs",
+	target: "node18",
+	logLevel: "info",
+	sourcemap: false,
+	treeShaking: true,
+	outfile: "lib.cjs",
+});
+
 if (prod) {
 	await context.rebuild();
+	await libContext.rebuild();
 	process.exit(0);
 } else {
-	await context.watch();
+	await Promise.all([context.watch(), libContext.watch()]);
 }
